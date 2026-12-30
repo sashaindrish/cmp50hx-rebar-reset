@@ -1,0 +1,17 @@
+*.ko
+*.o
+*.mod
+*.mod.c
+*.cmd
+*.so
+*.deb
+*.log
+*.conf
+Module.symvers
+modules.order
+.tmp_versions/
+__pycache__/
+/trace-*/
+/cycle-*/
+/headers/
+/tools/
