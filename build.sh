@@ -9,3 +9,4 @@ gcc-12 -Wall -Wextra -Werror -fanalyzer -ffreestanding -fPIC -shared -nostdlib r
 python3 restore/tests/check.py
 python3 restore/tests/driver.py
 python3 restore/tests/model.py
+PYTHONPATH=restore python3 -B restore/tests/test_offline.py

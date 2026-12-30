@@ -25,6 +25,8 @@ def cases():
     # Independent visibility of each field at the final readback.
     for row in itertools.product(*zip(other, target)):
         yield (reset, reset, row), 3, 1, 1
+    # Real GPU0 after the first offline commit=1: full mask, old control.
+    yield (reset, reset, (*target[:4], 0x801)), 3, 1, 1
     rng = random.Random(0x1e09)
     for _ in range(10000):
         frames = list(normal)
