@@ -10,3 +10,4 @@ python3 restore/tests/check.py
 python3 restore/tests/driver.py
 python3 restore/tests/model.py
 PYTHONPATH=restore python3 -B restore/tests/test_offline.py
+python3 check-pm.py
