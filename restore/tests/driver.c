@@ -151,9 +151,19 @@ int scenario(int n)
     case 18: fail_offset=0xbbc; break;
     case 19: disconnected=1; break;
     case 20: config[8]=0x3804; p.resource[3].start=0x380400000000; p.resource[3].end=0x380401ffffff; break;
+    case 35: config[4]|=4; break; /* 64-bit BAR0 would consume BAR1 */
+    case 36: config[4]|=8; break; /* unexpected prefetchable BAR0 */
+    case 37: config[4]|=2; break; /* legacy low-memory BAR */
+    case 38: config[7]&=~8U; break;
+    case 39: config[5]&=~4U; break;
+    case 40: config[0]=~0U; break;
+    case 41: fail_offset=4; break;
+    case 42: root.name="0000:00:01.0"; break;
+    case 43: p.driver_override="vfio-pci"; break;
+    case 44: config[6]=~0U; break;
     }
     int rc=cmp50_driver.probe(&p,NULL);
-    if (n>=2 && n<=20) {
+    if ((n>=2 && n<=20) || n>=35) {
         return !rc || p.data || writes || bad || reserved || mapped || (n!=17 && reads) ? -1 : 0;
     }
     if (rc || !p.data || mapped!=1 || reserved!=1) return -2;

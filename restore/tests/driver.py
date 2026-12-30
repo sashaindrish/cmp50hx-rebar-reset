@@ -16,11 +16,11 @@ with tempfile.TemporaryDirectory(dir=base) as tmp:
                     str(base / 'driver.c'), '-o', str(lib)], check=True)
     run = ctypes.CDLL(str(lib)).scenario
     failures = []
-    for i in range(35):
+    for i in range(45):
         expected = 2 if i == 0 else 1 if 26 <= i <= 34 else 0
         actual = run(i)
         if actual != expected:
             failures.append((i, expected, actual))
     if failures:
         raise SystemExit(f'Failed (scenario, expected writes, actual): {failures}')
-    print('35 mocked driver scenarios passed (probe, reset callbacks, cleanup)')
+    print('45 mocked driver scenarios passed (probe, reset callbacks, cleanup)')

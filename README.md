@@ -10,7 +10,7 @@ Target: Linux 6.8.4-2-pve, PCI 10de:1e09, subsystem 10de:1554. Device and upstre
 
 ## Build and tests
 
-Requires matching kernel headers, GCC 12, make, binutils, kmod and Python 3. Run `bash build.sh` from the checkout. Override `KDIR` to point to a prepared kernel build directory. The vermagic test intentionally expects 6.8.4-2-pve. The build does not load modules or access GPUs. It runs 30 simulated transitions and 35 driver scenarios against mocked PCI/MMIO operations. These tests do not model hardware timing, concurrent kernel activity or electrical faults.
+Requires matching kernel headers, GCC 12, make, binutils, kmod and Python 3. Run `bash build.sh` from the checkout. Override `KDIR` to point to a prepared kernel build directory. The vermagic test intentionally expects 6.8.4-2-pve. The build does not load modules or access GPUs. It runs 30 simulated transitions and 45 driver scenarios against mocked PCI/MMIO operations. `python3 restore/tests/model.py` also runs independently with GCC 12 and Python: it checks outcomes, read counts, write order, addresses and values across 432 state/failure combinations, 480 single-bit flips, 32 mixed readbacks and 10,000 seeded perturbations. It then verifies that 12 selected mutations of temporary source copies are detected. Mixed readbacks model partial visibility, not elapsed time. These tests do not model hardware timing, concurrent kernel activity or electrical faults.
 
 Background: [CMP50HX unlock project](https://github.com/xrip/cmp50hx-unlock). Guest patches, firmware, kernel headers, VM configurations and hardware logs are not included.
 

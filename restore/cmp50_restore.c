@@ -32,6 +32,8 @@ static bool valid_bar(struct pci_dev *p, int idx, u64 bytes)
         !IS_ALIGNED(res->start, bytes) || pci_read_config_dword(p, off, &lo) ||
         (lo & PCI_BASE_ADDRESS_SPACE_IO))
         return false;
+    if (!idx && (lo & (PCI_BASE_ADDRESS_MEM_TYPE_MASK | PCI_BASE_ADDRESS_MEM_PREFETCH)))
+        return false;
     if (idx && (!(lo & PCI_BASE_ADDRESS_MEM_PREFETCH) ||
                 (lo & PCI_BASE_ADDRESS_MEM_TYPE_MASK) != PCI_BASE_ADDRESS_MEM_TYPE_64 ||
                 pci_read_config_dword(p, off + 4, &hi)))
