@@ -13,6 +13,7 @@ MODULE_PARM_DESC(commit, "Allow one offline restoration attempt per binding (def
 struct device_state {
     struct pci_dev *dev;
     void __iomem *page;
+    u64 bar0, bar1, bar3;
     int entry;
     bool armed, consumed;
 };
@@ -58,7 +59,10 @@ static int snapshot(struct device_state *d, struct sample *s)
 {
     struct pci_dev *p = d->dev;
 
-    if (!layout(p) || pci_read_config_dword(p, d->entry + PCI_REBAR_CAP, &s->pci_cap) ||
+    /* A new, internally consistent layout can still invalidate our mapping. */
+    if (p->resource[0].start != d->bar0 || p->resource[1].start != d->bar1 ||
+        p->resource[3].start != d->bar3 || !layout(p) ||
+        pci_read_config_dword(p, d->entry + PCI_REBAR_CAP, &s->pci_cap) ||
         pci_read_config_dword(p, d->entry + PCI_REBAR_CTRL, &s->ctrl) ||
         s->pci_cap == ~0U || s->ctrl == ~0U)
         return 0;
@@ -109,6 +113,9 @@ static int probe(struct pci_dev *p, const struct pci_device_id *id)
     if (ret)
         return ret;
     d->dev = p;
+    d->bar0 = p->resource[0].start;
+    d->bar1 = p->resource[1].start;
+    d->bar3 = p->resource[3].start;
     d->entry = pos + 8;
     d->page = pci_iomap_range(p, 0, 0x88000, 0x1000);
     if (!d->page || !snapshot(d, &s) || !target(&s)) {

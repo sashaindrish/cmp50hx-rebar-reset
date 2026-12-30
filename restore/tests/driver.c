@@ -163,17 +163,48 @@ int scenario(int n)
     case 44: config[6]=~0U; break;
     }
     int rc=cmp50_driver.probe(&p,NULL);
-    if ((n>=2 && n<=20) || n>=35) {
+    if ((n>=2 && n<=20) || (n>=35 && n<=44)) {
         return !rc || p.data || writes || bad || reserved || mapped || (n!=17 && reads) ? -1 : 0;
     }
     if (rc || !p.data || mapped!=1 || reserved!=1) return -2;
+    if (n>=100) {
+        /* Three startup phases; each digit indicates retained/reset/bypassed. */
+        int events=n-100, sizes=0;
+        for (int i=0; i<3; i++, events/=3) {
+            int event=events%3;
+            if (event!=2) h->reset_prepare(&p);
+            if (event) state(0);
+            if (event!=2) h->reset_done(&p);
+            if (config[0xbc0/4]==0xe01 && config[0xbbc/4]==0x7fc00 &&
+                page[0xdcc/4]==0x80000008U && page[0xbbc/4]==0x7fc00)
+                sizes |= 1<<i;
+        }
+        cmp50_driver.remove(&p);
+        return bad || mapped || reserved || p.data ? -4 : 10*writes+sizes;
+    }
     if (n==21) state(0);
     if (n!=22) h->reset_prepare(&p);
     state(n==23);
     if (n==24) page[0x724/4]=8;
     if (n==25) config[1]|=4;
     if (n>=26 && n<=34) inject=n-25;
+    int prior=reads;
+    switch(n) {
+    case 45: p.current_state=3; break;
+    case 46: p.current_state=5; break;
+    case 47: disconnected=1; break;
+    case 48: config[1]&=~2U; break;
+    case 49: config[4]+=0x1000000; break;
+    case 50: config[6]+=4; break;
+    case 51: p.resource[1].end--; break;
+    case 52: config[4]+=0x1000000; p.resource[0].start+=SZ_16M; p.resource[0].end+=SZ_16M; break;
+    case 53: config[6]+=4; p.resource[1].start+=SZ_16G; p.resource[1].end+=SZ_16G; break;
+    case 54: config[7]+=SZ_32M; p.resource[3].start+=SZ_32M; p.resource[3].end+=SZ_32M; break;
+    case 55: fail_offset=0xbc0; break;
+    case 56: fail_offset=0xbbc; break;
+    }
     h->reset_done(&p);
+    if (n>=45 && reads!=prior) return -5;
     int first=writes;
     state(0); h->reset_done(&p);
     if (n!=22) {
