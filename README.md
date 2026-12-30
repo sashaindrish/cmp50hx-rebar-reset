@@ -24,7 +24,19 @@ With 32768 context, 1278 input and 128 output tokens at 170 W per card the repea
 
 ## GPU Hush profile comparison
 
-`--watts` checks both limits (default 170) without changing them. `window` records guest request timestamps; request 0 is warmup. In two short six-request runs at batch 256, eco (120 W, 1350 MHz) reached 24.61 and 22.39 tokens/s, performance (140 W, 1650 MHz) 29.00 and 28.93. Both clock and power limits varied. In the second run sampling both cards about once per second gave approximately 11.93 and 11.41 J per output token respectively, including prefill but excluding warmup and the rest of the server. The difference is too small to establish savings. Peak sampled temperature was 66 °C; sound pressure was not measured. [GPU Hush](https://github.com/sashaindrish/gpu-hush) controlled fans automatically.
+`--watts` checks both limits (default 140) without changing them. `window` records guest request timestamps; request 0 is warmup. In two short six-request runs at batch 256, eco (120 W, 1350 MHz) reached 24.61 and 22.39 tokens/s, performance (140 W, 1650 MHz) 29.00 and 28.93. Both clock and power limits varied. In the second run sampling both cards about once per second gave approximately 11.93 and 11.41 J per output token respectively, including prefill but excluding warmup and the rest of the server. The difference is too small to establish savings. Peak sampled temperature was 66 °C; sound pressure was not measured. [GPU Hush](https://github.com/sashaindrish/gpu-hush) controlled fans automatically.
+
+## Power sweep
+
+Six warm requests, batch 256, input 1278, output 128, context 32768. 140 W uses a 1650 MHz cap, higher profiles use automatic clocks. Medians and peak sampled sensors:
+
+| W per card | Input tok/s | Output tok/s | First text s | °C | Fan % | J/output token |
+|---:|---:|---:|---:|---:|---:|---:|
+|140|1244|28.63|1.537|64|71|11.52|
+|170|1366|29.76|1.403|70|70|13.48|
+|200|1454|30.18|1.412|75|92|15.23|
+
+Energy estimates include both GPUs during request windows including prefill, excluding loading and the rest of the server. Sequential runs, not thermal equilibrium. Transients can exceed power limits. Restored 140 W afterwards.
 
 ## Build and tests
 

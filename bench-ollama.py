@@ -72,7 +72,7 @@ if __name__ == '__main__':
     parser.add_argument('model')
     parser.add_argument('context', type=int)
     parser.add_argument('--batch', type=int, default=0)
-    parser.add_argument('--watts', type=int, choices=[110, 120, 130, 140, 170], default=170)
+    parser.add_argument('--watts', type=int, choices=[110, 120, 130, 140, 170, 200], default=140)
     parser.add_argument('--count', type=int, default=3)
     parser.add_argument('--port', type=int, choices=[11434, 11439], default=11434)
     args = parser.parse_args()
