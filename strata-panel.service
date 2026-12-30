@@ -1,0 +1,20 @@
+[Unit]
+Description=Local Strata panel
+RequiresMountsFor=/srv/strata/runtime
+After=cmp50-power-limit.service gpu-quiet.service network-online.target
+Wants=network-online.target cmp50-power-limit.service gpu-quiet.service
+
+[Service]
+User=strata
+Group=strata
+WorkingDirectory=/srv/strata/runtime
+Environment=HOME=/srv/strata/runtime
+ExecStart=/usr/bin/python3 -I /usr/local/lib/strata-panel/panel.py
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

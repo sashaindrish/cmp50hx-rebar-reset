@@ -1,0 +1,26 @@
+#!/usr/bin/python3 -I
+import getpass
+import json
+import os
+import re
+import subprocess
+import tempfile
+from urllib.request import urlopen
+
+if os.geteuid() or not os.isatty(0):
+    raise SystemExit('Run as root in an interactive terminal')
+owner = int(input('Ваш числовой ID: '))
+token = getpass.getpass('Токен бота (ввод скрыт): ').strip()
+if owner <= 0 or not re.fullmatch(r'[0-9]+:[A-Za-z0-9_-]{25,100}', token):
+    raise SystemExit('Проверьте ID и токен')
+try:
+    with urlopen('https://api.telegram.org/bot'+token+'/getMe', timeout=12) as response:
+        if not json.load(response)['result']['is_bot']:
+            raise ValueError()
+except Exception:
+    raise SystemExit('Не удалось проверить токен. Проверьте сеть и токен. Настройки не изменены.') from None
+with tempfile.NamedTemporaryFile(mode='w', dir='/etc', delete=False) as f:
+    json.dump(dict(owner=owner, token=token), f)
+os.replace(f.name, '/etc/strata-bridge.json')
+subprocess.run(['systemctl','enable','strata-bridge.service'],check=True)
+subprocess.run(['systemctl','restart','strata-bridge.service'],check=True)
