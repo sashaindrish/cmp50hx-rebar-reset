@@ -18,8 +18,8 @@ def gpu():
     raw = subprocess.check_output(['nvidia-smi', '--query-gpu=temperature.gpu,memory.used,power.draw,enforced.power.limit',
                                    '--format=csv,noheader,nounits'], text=True)
     rows = [[float(v) for v in line.split(',')] for line in raw.splitlines()]
-    if len(rows) != 2 or any(r[3] != 170 for r in rows):
-        raise RuntimeError('expected two GPUs capped at 170 W')
+    if len(rows) != 2 or any(r[3] != args.watts for r in rows):
+        raise RuntimeError('unexpected GPU count or enforced power limit')
     if max(r[0] for r in rows) >= 80:
         raise RuntimeError('temperature threshold reached')
     return rows
@@ -35,6 +35,7 @@ def run(model, ctx, batch, count):
             gpu()
             prompt = f'Trial {i}. ' + 'The sensor reports normal pressure and stable temperature. ' * 100
             prompt += 'Write a detailed numbered checklist of 30 steps for monitoring these sensors.'
+            print('window', i, round(time.time(), 3), 'start', flush=True)
             start = time.monotonic()
             first = None
             with api('generate', dict(model=model, options=opts, prompt=prompt, stream=True,
@@ -45,6 +46,7 @@ def run(model, ctx, batch, count):
                         raise RuntimeError(event['error'])
                     if event.get('response') and first is None:
                         first = time.monotonic() - start
+            print('window', i, round(time.time(), 3), 'end', flush=True)
             if first is None or not event.get('done') or event['eval_count'] < 100:
                 raise RuntimeError('short or incomplete response')
             row = [event['prompt_eval_count'] * 1e9 / event['prompt_eval_duration'],
@@ -70,6 +72,7 @@ if __name__ == '__main__':
     parser.add_argument('model')
     parser.add_argument('context', type=int)
     parser.add_argument('--batch', type=int, default=0)
+    parser.add_argument('--watts', type=int, choices=[110, 120, 130, 140, 170], default=170)
     parser.add_argument('--count', type=int, default=3)
     parser.add_argument('--port', type=int, choices=[11434, 11439], default=11434)
     args = parser.parse_args()
