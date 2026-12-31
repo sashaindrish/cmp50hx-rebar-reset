@@ -2,6 +2,8 @@
 
 [Русское описание](README.ru.md)
 
+Additional pre-boot test: with idle VFIO groups, bus mastering off and D0 held, standard retraining with both ends targeting 5 GT/s left GPU status at `0x1101` (x16) and `0x1081` (x8). Temporary Extended Sync on x16 made no difference. Temporary controls were restored. This does not test retraining during guest operation.
+
 Run `python3 bench-link.py` inside the idle guest with the panel ready at 140 W. Four alternating trials per buffer type, 64 synchronous copies of 16 MiB per direction, CRC on the last round trip. Median H2D/D2H GiB/s, pageable → pinned: x16 2.873/3.039 → 2.896/3.105; x8 1.464/1.524 → 1.464/1.553. Both remained Gen1. Across 13 complete dual-card boots, nine retained Gen2 capability but failed retraining; four dropped capability between post-booter and gsp-ready. Capability is not negotiated speed.
 
 `cmp-link.py` is a site-specific Proxmox pre-start hook for VM 1003. On idle VFIO-bound GPUs advertising Gen2 it sets only the physical root target before boot. Other bound GPUs and Gen1-only links are skipped. For unbound GPUs with both endpoints advertising Gen2 it requests one retrain per eligible link before VFIO, restoring targets on a stable Gen1 fallback. `observe-link.py` samples configuration read-only for 35 seconds (capability, target, speed, width, training). Setting the root target on GPU0 alone produced ADOPT_PASS only there; setting both produced two passes but neither physical link reached Gen2. Removing the hook does not revert existing targets. A failed inspection requires manual review. Cold boot BAR preparation is separate. Both links stayed at Gen1 in hardware tests. Never run during VM operation. Remove with `qm set 1003 --delete hookscript`.
