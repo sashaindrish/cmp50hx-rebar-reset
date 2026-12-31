@@ -2,6 +2,8 @@
 
 [Русское описание](README.ru.md)
 
+`cmp-link.py` is a site-specific Proxmox pre-start hook for VM 1003. It skips bound GPUs and Gen1-only links. With both endpoints advertising Gen2 it requests one retrain per eligible link before VFIO, restoring targets on a stable Gen1 fallback. A failed inspection requires manual review. Cold boot BAR preparation is separate. Both links stayed at Gen1 in hardware tests. Never run during VM operation. Remove with `qm set 1003 --delete hookscript`.
+
 Experimental Linux PCI reset diagnostics and offline BAR1 restoration prototype for NVIDIA CMP 50HX (TU102). **Not a VFIO driver or a production fix.**
 
 On the test system, FLR and secondary bus reset changed ReBAR Control from 16 GiB to 256 MiB while Linux retained a 16 GiB resource. `observer/` records PCI state around resets. `restore/` tests a single guarded recovery attempt per binding. `trace-reset.py` records kernel function calls via tracefs; `check-sequence.py` analyzes a specifically marked VM 1003 cycle, not arbitrary traces. Function traces do not identify individual devices.
