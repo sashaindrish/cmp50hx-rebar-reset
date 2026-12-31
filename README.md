@@ -1,6 +1,8 @@
 # cmp50hx-rebar-reset
 
-[Русское описание](README.ru.md)
+[Русское описание](README.ru.md) · [Recovery and LAN clients](OPERATIONS.ru.md)
+
+On the existing Debian VM, run `sudo bash redeploy.sh` to back up and restore panel, monitor and SSH forwarding policy. Requires the mounted runtime, drivers and weights. For OS loss use a verified full VM backup, never start clones sharing GPU or IP. On Linux clients install the user unit `opencode/strata-tunnel.service` after approving the dedicated public key and verifying the host fingerprint. Run `python3 opencode/connect.py` to back up and merge JSON settings. The client runs tools locally.
 
 Read-only monitor: `strata-monitor.service` runs `monitor.py` alongside `monitor.html` in the panel directory. Set `MONITOR_IP=` to the interface address in `/etc/strata-monitor.conf`. HTTP port 80 serves only `/` and `/status` without authentication; restrict access upstream. Controls remain local.
 

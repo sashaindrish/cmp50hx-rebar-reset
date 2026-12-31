@@ -1,0 +1,10 @@
+[Unit]
+Description=Local development API tunnel
+
+[Service]
+ExecStart=/usr/bin/ssh -NT -i %h/.ssh/strata -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=20 -o ServerAliveCountMax=3 -L 127.0.0.1:11450:127.0.0.1:11450 strata-tunnel@10.1.0.132
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

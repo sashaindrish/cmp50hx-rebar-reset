@@ -1,6 +1,6 @@
 # cmp50hx-rebar-reset
 
-[English](README.md)
+[English](README.md) · [Восстановление, Ubuntu и подключение клиентов](OPERATIONS.ru.md)
 
 Сетевой монитор: `strata-monitor.service` запускает `monitor.py` рядом с `monitor.html` в каталоге панели. В `/etc/strata-monitor.conf` укажите `MONITOR_IP=` с адресом интерфейса. HTTP :80 без авторизации, только `/` и `/status`, доступ ограничивайте на маршрутизаторе. Панель управления остаётся локальной.
 
