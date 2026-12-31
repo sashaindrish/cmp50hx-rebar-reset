@@ -1,0 +1,20 @@
+[Unit]
+Description=Read-only GPU monitor
+After=network-online.target strata-panel.service
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+EnvironmentFile=/etc/strata-monitor.conf
+ExecStart=/usr/bin/python3 -I /usr/local/lib/strata-panel/monitor.py
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

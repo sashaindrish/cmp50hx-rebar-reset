@@ -1,0 +1,30 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Мониторинг GPU</title>
+<style>
+body{background:#09141c;color:#ecf6f7;font:16px/1.6 system-ui;margin:6vh auto;padding:0 5%;max-width:980px}header,section,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}article{background:#132431;border:1px solid #244150;border-radius:18px;padding:22px;margin:12px 0;flex:1;min-width:220px}h1,h2,p{margin:4px 0}strong{color:#61e6c3}small{color:#adbfcb}.hot{color:#ffaf78}progress{width:100%;accent-color:#61e6c3;margin-bottom:12px}b{font-variant-numeric:tabular-nums}footer{margin-top:14px}
+</style>
+<header><h1>Мониторинг GPU</h1><strong id="health">Подключение…</strong></header>
+<article id="work"></article><section id="cards"></section><footer><small id="stamp"></small></footer>
+<script>
+const by=id=>document.getElementById(id);
+function add(parent,tag,text){const el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
+function meter(parent,label,value,max,unit){const row=add(parent,'div','');row.className='row';add(row,'span',label);add(row,'b',value+unit);const bar=add(parent,'progress','');bar.max=max;bar.value=value}
+async function update(){
+ try{
+  const res=await fetch('/status',{signal:AbortSignal.timeout(5000)});if(!res.ok)throw Error();
+  const s=await res.json();if(!s.at)throw Error();
+  by('health').textContent=s.ready?'Сервер работает':'Сервер не готов';
+  by('work').textContent=`Активно: ${s.active??'—'} · В очереди: ${s.queued??'—'} · Скорость: ${s.rate??'—'} ток/с · Выдано: ${s.tokens??'—'} ток.`;
+  by('cards').replaceChildren();
+  for(const [i,t,f,w,m,u,g,x,l] of s.cards){
+   const a=add(by('cards'),'article',''),h=add(a,'h2',`GPU ${i} · `);add(h,'strong',`${t} °C`).className=t>=74?'hot':'';
+   add(a,'p',`Вентилятор ${f}% · ${Math.round(w)} / ${l} Вт`);
+   meter(a,'Загрузка',u,100,'%');meter(a,'Видеопамять',m,20480,' / 20480 МиБ');
+   const traffic=(s.traffic||[]).find(r=>Number(r[0])===i);
+   add(a,'p',`PCIe Gen${g} ×${x}`);add(a,'small',`RX / TX: ${traffic?.[1]??'—'} / ${traffic?.[2]??'—'} МБ/с`);
+  }
+  by('stamp').textContent='Обновлено: '+new Date(s.at*1000).toLocaleTimeString()+(s.sensorError?' · Ошибка датчика':'');
+ }catch{by('health').textContent='Нет связи · данные устарели'}
+ finally{setTimeout(update,3000)}
+}
+update();
+</script></html>

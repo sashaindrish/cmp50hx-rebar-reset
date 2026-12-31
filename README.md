@@ -2,6 +2,8 @@
 
 [Русское описание](README.ru.md)
 
+Read-only monitor: `strata-monitor.service` runs `monitor.py` alongside `monitor.html` in the panel directory. Set `MONITOR_IP=` to the interface address in `/etc/strata-monitor.conf`. HTTP port 80 serves only `/` and `/status` without authentication; restrict access upstream. Controls remain local.
+
 [Agent setup and usage](opencode/README.md) · [Config](opencode/agents.json). The `paired` profile now uses 32K; a 24,961-token input returned the marker in 99.54 seconds.
 
 Earlier `STRATA_PROFILE=paired` test: x16 main, x8 helper, 16K, one slot. Run `python3 bench-slots.py` in guest: warmup then three trials each, 96 tokens per request, median including queue time. Default 27.76/27.87 tokens/s (single/aggregate pair), paired 28.23/28.18, one GPU with two slots 20.64/15.75. Short numeric copy workload, not a coding quality test.
