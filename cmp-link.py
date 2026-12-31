@@ -42,13 +42,37 @@ def inspect(pair):
     sides=[pci(d,'CAP_EXP+0c.l','CAP_EXP+2c.l',STATUS,TLS) for d in (gpu,root)]
     return gpu,root,sides,decision(width,sides)
 
+def prepare_bound(pair):
+    bus, port, width, group = pair
+    gpu = BASE/('0000:'+bus+':00.0')
+    root = BASE/('0000:00:'+port+'.0')
+    if (gpu/'driver').resolve().name != 'vfio-pci':
+        log(gpu.name+' skip non-VFIO driver')
+        return
+    require(gpu.resolve().parent == root.resolve() and list(root.glob('0000:??:??.?')) == [root/gpu.name], 'topology')
+    require((gpu/'iommu_group').resolve().name == str(group) and len(list((gpu/'iommu_group/devices').iterdir())) == 1, 'group')
+    require(pci(gpu,'0.l','2c.l') == [0x1e0910de,0x155410de], 'identity')
+    sides = [pci(d,'CAP_EXP+0c.l','CAP_EXP+2c.l',STATUS,TLS) for d in (gpu,root)]
+    mode = decision(width,sides)
+    if mode != 'candidate' or sides[1][3]&15 == 2:
+        log(f'{gpu.name} {mode}, root target Gen{sides[1][3]&15}, no change')
+        return
+    node = Path('/dev/vfio')/str(group)
+    require(node.exists() and sp.run(['fuser',str(node)],timeout=3).returncode == 1, 'VFIO busy')
+    require(not int((gpu/'enable').read_text()) and not pci(gpu,'COMMAND')[0]&4, 'enabled or DMA')
+    require(not pci(root,'CAP_EXP+10.w')[0]&0x30 and not Path('/run/qemu-server/1003.pid').exists(), 'port or VM active')
+    pci(root,TLS+'=0002:000f')
+    require(pci(root,TLS)[0]&15 == 2, 'root target rejected')
+    log(gpu.name+' physical root target Gen2 only, no retrain')
+
+
 def main():
     syslog.openlog('cmp-link')
     require(not Path('/run/qemu-server/1003.pid').exists(),'VM pid present')
     for pair in PAIRS:
         gpu=BASE/('0000:'+pair[0]+':00.0')
         if (gpu/'driver').is_symlink():
-            log(gpu.name+' skip bound: '+(gpu/'driver').resolve().name)
+            prepare_bound(pair)
             continue
         gpu,root,sides,mode=inspect(pair)
         log(f'{gpu.name} {mode} x{pair[2]}')
