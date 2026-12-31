@@ -2,7 +2,9 @@
 
 [Русское описание](README.ru.md)
 
-`STRATA_PROFILE=paired`: x16 main, x8 helper, 16K, one slot. Run `python3 bench-slots.py` in guest: warmup then three trials each, 96 tokens per request, median including queue time. Default 27.76/27.87 tokens/s (single/aggregate pair), paired 28.23/28.18, one GPU with two slots 20.64/15.75. Short numeric copy workload, not a coding quality test.
+[Agent setup and usage](opencode/README.md) · [Config](opencode/agents.json). The `paired` profile now uses 32K; a 24,961-token input returned the marker in 99.54 seconds.
+
+Earlier `STRATA_PROFILE=paired` test: x16 main, x8 helper, 16K, one slot. Run `python3 bench-slots.py` in guest: warmup then three trials each, 96 tokens per request, median including queue time. Default 27.76/27.87 tokens/s (single/aggregate pair), paired 28.23/28.18, one GPU with two slots 20.64/15.75. Short numeric copy workload, not a coding quality test.
 
 Panel: `STRATA_PROFILE=development` selects verified local shards under `/srv/strata/runtime/incoming`, 32768 context and two slots. Check `strata launch --plan --model-path /srv/strata/runtime/incoming` before enabling. Unset the variable for the original 8192 single-slot profile. Check the ID and context at `/v1/models` after switching.
 
