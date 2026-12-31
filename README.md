@@ -2,6 +2,8 @@
 
 [Русское описание](README.ru.md)
 
+`STRATA_PROFILE=paired`: x16 main, x8 helper, 16K, one slot. Run `python3 bench-slots.py` in guest: warmup then three trials each, 96 tokens per request, median including queue time. Default 27.76/27.87 tokens/s (single/aggregate pair), paired 28.23/28.18, one GPU with two slots 20.64/15.75. Short numeric copy workload, not a coding quality test.
+
 Panel: `STRATA_PROFILE=development` selects verified local shards under `/srv/strata/runtime/incoming`, 32768 context and two slots. Check `strata launch --plan --model-path /srv/strata/runtime/incoming` before enabling. Unset the variable for the original 8192 single-slot profile. Check the ID and context at `/v1/models` after switching.
 
 Additional pre-boot test: with idle VFIO groups, bus mastering off and D0 held, standard retraining with both ends targeting 5 GT/s left GPU status at `0x1101` (x16) and `0x1081` (x8). Temporary Extended Sync on x16 made no difference. Temporary controls were restored. This does not test retraining during guest operation.

@@ -33,7 +33,11 @@ def chat(turns):
 HOST = '127.0.0.1:11451'
 CLI = '/srv/strata/runtime/control/bin/strata'
 START = 'launch --family glimmer --model GSQ-RCO-IQ3_S --gpu 0,1 --context 8192 --vision off --drafting off --access local --port 11450 --no-tui --yes --parallel 1'.split()
-if os.environ.get('STRATA_PROFILE') == 'development':
+if os.environ.get('STRATA_PROFILE') == 'paired':
+    START[START.index('--context')+1] = '16384'
+    pos = START.index('--gpu')
+    START[pos:pos+2] = ['--gpu-roles', '0=main,1=helper']
+elif os.environ.get('STRATA_PROFILE') == 'development':
     START = 'launch --model-path /srv/strata/runtime/incoming --gpu 0,1 --context 32768 --vision off --drafting off --access local --port 11450 --no-tui --yes --parallel 2'.split()
 lock = threading.Lock()
 state = {}
