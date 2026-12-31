@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Loopback-only control panel for a dedicated Strata account."""
 import json
+import os
 import subprocess as sp
 import threading
 import time
@@ -32,6 +33,8 @@ def chat(turns):
 HOST = '127.0.0.1:11451'
 CLI = '/srv/strata/runtime/control/bin/strata'
 START = 'launch --family glimmer --model GSQ-RCO-IQ3_S --gpu 0,1 --context 8192 --vision off --drafting off --access local --port 11450 --no-tui --yes --parallel 1'.split()
+if os.environ.get('STRATA_PROFILE') == 'development':
+    START = 'launch --model-path /srv/strata/runtime/incoming --gpu 0,1 --context 32768 --vision off --drafting off --access local --port 11450 --no-tui --yes --parallel 2'.split()
 lock = threading.Lock()
 state = {}
 message = ''
