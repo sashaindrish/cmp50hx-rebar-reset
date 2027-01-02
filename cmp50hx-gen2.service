@@ -1,0 +1,11 @@
+[Unit]
+Description=CMP 50HX PCIe Gen2 training (wait for driver+P8, RM SET_PCIE_SPEED=2)
+After=systemd-modules-load.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/cmp50hx-gen2-train
+TimeoutStartSec=10min
+
+[Install]
+WantedBy=multi-user.target

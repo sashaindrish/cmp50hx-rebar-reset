@@ -53,9 +53,28 @@ def prepare_bound(pair):
     require((gpu/'iommu_group').resolve().name == str(group) and len(list((gpu/'iommu_group/devices').iterdir())) == 1, 'group')
     require(pci(gpu,'0.l','2c.l') == [0x1e0910de,0x155410de], 'identity')
     sides = [pci(d,'CAP_EXP+0c.l','CAP_EXP+2c.l',STATUS,TLS) for d in (gpu,root)]
+    if sides[0][1] & 0x0e == 0x0e and sides[1][1] == 0x06:
+        # Gen3-capable GPU on a Gen2-only root port: keep the physical root port
+        # target at Gen2; the guest CMP driver performs the actual retrain.
+        for cap, _, status, target in sides:
+            require(cap & 15 in (2, 3) and target & 15 in (1, 2, 3), 'unknown capabilities')
+            require((status >> 4) & 63 == width and not status & 0x800 and status & 15 in (1, 2, 3), 'link unstable')
+        require(sides[0][2] & 15 == sides[1][2] & 15, 'link disagreement')
+        if sides[1][3] & 15 != 2:
+            require(not int((gpu/'enable').read_text()) and not pci(gpu,'COMMAND')[0]&4, 'enabled or DMA')
+            require(not Path('/run/qemu-server/1003.pid').exists(), 'VM active')
+            pci(root, TLS+'=0002:000f')
+            require(pci(root,TLS)[0]&15 == 2, 'root target rejected')
+            log(f'{gpu.name} root target set to Gen2 for guest retrain')
+        else:
+            log(f'{gpu.name} guest-managed CMP link, root already Gen2')
+        return
     mode = decision(width,sides)
-    if mode != 'candidate' or sides[1][3]&15 == 2:
-        log(f'{gpu.name} {mode}, root target Gen{sides[1][3]&15}, no change')
+    if sides[1][3]&15 == 2:
+        log(f'{gpu.name} {mode}, root target Gen2, no change')
+        return
+    if sides[1][0]&15 != 2 or not sides[1][1]&4:
+        log(f'{gpu.name} {mode}, root lacks Gen2, no change')
         return
     node = Path('/dev/vfio')/str(group)
     require(node.exists() and sp.run(['fuser',str(node)],timeout=3).returncode == 1, 'VFIO busy')
