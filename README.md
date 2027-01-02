@@ -2,7 +2,7 @@
 
 [Русское описание](README.ru.md) · [Recovery and LAN clients](OPERATIONS.ru.md)
 
-Current PCIe result: both CMP 50HX links train to Gen2 (5 GT/s, x16/x8) automatically on guest boot. Details, tests and review of earlier attempts: [PCIE_GEN2.ru.md](PCIE_GEN2.ru.md) (Russian). Bandwidth measurements: [PCIE_SPEED.ru.md](PCIE_SPEED.ru.md) (Russian).
+Current PCIe result: both CMP 50HX links train to Gen2 (5 GT/s, x16/x8) automatically on guest boot. Details, tests and review of earlier attempts: [PCIE_GEN2.ru.md](PCIE_GEN2.ru.md) (Russian). Bandwidth measurements: [PCIE_SPEED.ru.md](PCIE_SPEED.ru.md) (Russian). Full report with tables and diagrams: [REPORT_GEN2.ru.md](REPORT_GEN2.ru.md) (Russian).
 
 On the existing Debian VM, run `sudo bash redeploy.sh` to back up and restore panel, monitor and SSH forwarding policy. Requires the mounted runtime, drivers and weights. For OS loss use a verified full VM backup, never start clones sharing GPU or IP. On Linux clients install the user unit `opencode/strata-tunnel.service` after approving the dedicated public key and verifying the host fingerprint. Run `python3 opencode/connect.py` to back up and merge JSON settings. The client runs tools locally.
 
