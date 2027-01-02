@@ -1,0 +1,15 @@
+6d2d1e3c88b007cd327c62e18a031191d38d4d6e1cc652e0c96ceacc572663b6  ./guest/modprobe.d/cmp50hx-unlock.conf
+b3dbf277d507c2a3659775968d3e57bd211b58927a62787706e0e1952e959dac  ./guest/modprobe.d/cmp-unlock.conf
+00b0617c132a1ca32a68ff6c2c491e5770cbc4e0ba9214d3cffa00c054e7bbde  ./guest/sbin/cmp50hx-gen2
+77b44e3b3ce241512d4290687b24a3d8142e68b6bce21ce7b8f00fdee91646cb  ./guest/sbin/cmp50hx-gen2-train
+00b0617c132a1ca32a68ff6c2c491e5770cbc4e0ba9214d3cffa00c054e7bbde  ./guest/sbin/cmp50hx-gen3
+2d8ecb40a904e2c677912cf58658eeb560b9d1ed4df3a2fcef46caa4e2e040fa  ./guest/sbin/cmp50hx-gen3-train
+3a767608151e805a2f074f5a112571bcfb5bee646eb4777c8451083d63457758  ./guest/sbin/cmp50hx-rm-pcie
+86ada79c2fb65f2088f4ace3dc7af1cb4fe9a8477ba0c602c0391eb1c338e895  ./guest/state.txt
+47f7a2407bc1ce776a20782a092db990f6db404db221a98c54e9af84d74caecf  ./guest/systemd/cmp50hx-gen2.service
+4b62bd67bd0ffd61d7dc7e3cdacbe1df7ffa72a3b423b5d2431876166874903e  ./guest/systemd/cmp50hx-gen3.service
+d625ca20b718302b692d31a279cdfa50dff8edd138b6caf10f2a2013b9a11bab  ./guest/systemd/cmp-idle-governor.service
+b0a7a61ab5f15363fa67cc7aacf7887527aaf841ec889c9a788e57ce4997f47a  ./host/1003.conf
+fda66bcd784552962f2f2809553f8cd5c8198a34f5deeee41ed88e3a2f60b728  ./host/cmp-link.py
+8ffdebae0ec12ff40554ef2c72df4e09f36fe3a612069da49e55407ccb7b65c7  ./host/pci.cfg
+23a68f8efa8ec8c44542bae50654819888e8553940df006ce8d7cc1ae3c268f8  ./README.md

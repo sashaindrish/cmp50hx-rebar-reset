@@ -1,0 +1,11 @@
+b3dbf277d507c2a3659775968d3e57bd211b58927a62787706e0e1952e959dac  ./modprobe.d/cmp-unlock.conf
+6d2d1e3c88b007cd327c62e18a031191d38d4d6e1cc652e0c96ceacc572663b6  ./modprobe.d/cmp50hx-unlock.conf
+00b0617c132a1ca32a68ff6c2c491e5770cbc4e0ba9214d3cffa00c054e7bbde  ./sbin/cmp50hx-gen2
+77b44e3b3ce241512d4290687b24a3d8142e68b6bce21ce7b8f00fdee91646cb  ./sbin/cmp50hx-gen2-train
+00b0617c132a1ca32a68ff6c2c491e5770cbc4e0ba9214d3cffa00c054e7bbde  ./sbin/cmp50hx-gen3
+2d8ecb40a904e2c677912cf58658eeb560b9d1ed4df3a2fcef46caa4e2e040fa  ./sbin/cmp50hx-gen3-train
+3a767608151e805a2f074f5a112571bcfb5bee646eb4777c8451083d63457758  ./sbin/cmp50hx-rm-pcie
+86ada79c2fb65f2088f4ace3dc7af1cb4fe9a8477ba0c602c0391eb1c338e895  ./state.txt
+d625ca20b718302b692d31a279cdfa50dff8edd138b6caf10f2a2013b9a11bab  ./systemd/cmp-idle-governor.service
+47f7a2407bc1ce776a20782a092db990f6db404db221a98c54e9af84d74caecf  ./systemd/cmp50hx-gen2.service
+4b62bd67bd0ffd61d7dc7e3cdacbe1df7ffa72a3b423b5d2431876166874903e  ./systemd/cmp50hx-gen3.service

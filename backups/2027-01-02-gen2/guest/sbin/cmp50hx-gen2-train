@@ -1,0 +1,210 @@
+#!/usr/bin/env bash
+# CMP 50HX PCIe Gen2 trainer.
+#
+# Wait for the NVIDIA driver and all CMP 50HX GPUs to be ready and idle (P8),
+# then request Gen2 through NVIDIA RM (NV2080_CTRL_CMD_BUS_SET_PCIE_SPEED=2)
+# for every GPU. RM retrains the physical link, provided the host root port
+# already has Target Link Speed set to Gen2.
+set -u -o pipefail
+
+PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+readonly RM_TOOL="/usr/local/sbin/cmp50hx-rm-pcie"
+readonly GOVERNOR="cmp-idle-governor.service"
+readonly DRIVER_TIMEOUT_SEC="${CMP50HX_DRIVER_TIMEOUT_SEC:-180}"
+readonly P8_TIMEOUT_SEC="${CMP50HX_P8_TIMEOUT_SEC:-90}"
+
+declare -a BDFS=()
+
+log() {
+    printf 'cmp50hx-gen2-train: %s\n' "$*"
+}
+
+driver_loaded() {
+    grep -q '^nvidia ' /proc/modules 2>/dev/null
+}
+
+get_cmp_bdfs() {
+    local dev vendor device
+    for dev in /sys/bus/pci/devices/*; do
+        [[ -f "$dev/vendor" && -f "$dev/device" ]] || continue
+        read -r vendor < "$dev/vendor" || continue
+        read -r device < "$dev/device" || continue
+        [[ "$vendor" == "0x10de" && "$device" == "0x1e09" ]] || continue
+        basename "$dev"
+    done | LC_ALL=C sort
+}
+
+link_gen() {
+    local speed
+    speed=$(cat "/sys/bus/pci/devices/$1/current_link_speed" 2>/dev/null) || {
+        echo 0
+        return 1
+    }
+    case "$speed" in
+        *2.5*)  echo 1 ;;
+        *5.0*)  echo 2 ;;
+        *8.0*)  echo 3 ;;
+        *16.0*) echo 4 ;;
+        *32.0*) echo 5 ;;
+        *)      echo 0 ;;
+    esac
+}
+
+link_width() {
+    cat "/sys/bus/pci/devices/$1/current_link_width" 2>/dev/null || echo 0
+}
+
+upstream_of() {
+    local path
+    path=$(readlink -f "/sys/bus/pci/devices/$1") || return 1
+    basename "$(dirname "$path")"
+}
+
+wait_for_driver() {
+    local deadline=$((SECONDS + DRIVER_TIMEOUT_SEC))
+    local smi_count sysfs_count modprobed=0
+    if ! driver_loaded; then
+        if modprobe nvidia >/dev/null 2>&1; then
+            modprobed=1
+            log "loaded NVIDIA driver with modprobe"
+        fi
+    fi
+    while (( SECONDS < deadline )); do
+        mapfile -t BDFS < <(get_cmp_bdfs)
+        sysfs_count=${#BDFS[@]}
+        if (( sysfs_count > 0 )) && command -v nvidia-smi >/dev/null 2>&1; then
+            smi_count=$(nvidia-smi -L 2>/dev/null | grep -c 'NVIDIA CMP 50HX' || true)
+            if (( smi_count == sysfs_count )); then
+                modprobe nvidia_uvm >/dev/null 2>&1 || true
+                return 0
+            fi
+        fi
+        if (( modprobed == 0 )) && (( SECONDS + 10 < deadline )) && ! driver_loaded; then
+            if modprobe nvidia >/dev/null 2>&1; then
+                modprobed=1
+                log "loaded NVIDIA driver with modprobe"
+            fi
+        fi
+        sleep 2
+    done
+    return 1
+}
+
+wait_for_p8() {
+    local deadline=$((SECONDS + P8_TIMEOUT_SEC))
+    local -a states=()
+    local ok state s
+    while (( SECONDS < deadline )); do
+        mapfile -t states < <(nvidia-smi --query-gpu=pstate --format=csv,noheader 2>/dev/null || true)
+        if (( ${#states[@]} == ${#BDFS[@]} && ${#states[@]} > 0 )); then
+            ok=1
+            for state in "${states[@]}"; do
+                s=${state//[[:space:]]/}
+                [[ "$s" == "P8" ]] || ok=0
+            done
+            if (( ok == 1 )); then
+                return 0
+            fi
+        fi
+        sleep 2
+    done
+    return 1
+}
+
+all_at_gen2() {
+    local bdf up
+    for bdf in "${BDFS[@]}"; do
+        up=$(upstream_of "$bdf") || return 1
+        (( $(link_gen "$bdf") >= 2 )) || return 1
+        (( $(link_gen "$up") >= 2 )) || return 1
+        (( $(link_width "$bdf") > 0 )) || return 1
+        (( $(link_width "$up") > 0 )) || return 1
+    done
+    return 0
+}
+
+train_gen2() {
+    local bdf attempt gen up ok
+    for bdf in "${BDFS[@]}"; do
+        up=$(upstream_of "$bdf") || return 1
+        if (( $(link_gen "$bdf") >= 2 && $(link_gen "$up") >= 2 )); then
+            log "$bdf: already at Gen2 ($(cat "/sys/bus/pci/devices/$bdf/current_link_speed" 2>/dev/null))"
+            continue
+        fi
+        ok=0
+        for attempt in 1 2 3; do
+            log "$bdf: RM SET_PCIE_SPEED(2), attempt $attempt"
+            if "$RM_TOOL" --bdf "$bdf" --speed 2; then
+                gen=$(link_gen "$bdf")
+                if (( gen >= 2 )); then
+                    ok=1
+                    break
+                fi
+            fi
+            sleep 1
+        done
+        if (( ok != 1 )); then
+            log "ERROR: $bdf did not reach Gen2"
+            return 1
+        fi
+        log "$bdf: Gen2 link ready ($(cat "/sys/bus/pci/devices/$bdf/current_link_speed" 2>/dev/null))"
+    done
+    return 0
+}
+
+verify_gen2() {
+    local bdf up gpu_gen up_gen gpu_width up_width ok=0
+    for bdf in "${BDFS[@]}"; do
+        up=$(upstream_of "$bdf") || return 1
+        gpu_gen=$(link_gen "$bdf")
+        up_gen=$(link_gen "$up")
+        gpu_width=$(link_width "$bdf")
+        up_width=$(link_width "$up")
+        if (( gpu_gen >= 2 && up_gen >= 2 && gpu_width > 0 && up_width > 0 )); then
+            log "$bdf: PASS, link at $(cat "/sys/bus/pci/devices/$bdf/current_link_speed" 2>/dev/null) x$gpu_width (upstream Gen$up_gen x$up_width)"
+        else
+            log "ERROR: $bdf below Gen2: gpu=Gen$gpu_gen x$gpu_width upstream=Gen$up_gen x$up_width"
+            ok=1
+        fi
+    done
+    return "$ok"
+}
+
+if [[ ${EUID:-$(id -u)} -ne 0 ]]; then
+    log "ERROR: must be run as root"
+    exit 1
+fi
+[[ -x "$RM_TOOL" ]] || { log "ERROR: RM tool missing or not executable: $RM_TOOL"; exit 1; }
+
+if ! wait_for_driver; then
+    log "ERROR: NVIDIA driver did not expose ${#BDFS[@]} CMP 50HX GPUs within ${DRIVER_TIMEOUT_SEC}s"
+    exit 1
+fi
+log "driver ready: ${#BDFS[@]} CMP 50HX: ${BDFS[*]}"
+
+systemctl start "$GOVERNOR" >/dev/null 2>&1 || log "WARNING: failed to start $GOVERNOR"
+if ! wait_for_p8; then
+    log "ERROR: GPUs did not all reach forced P8 within ${P8_TIMEOUT_SEC}s"
+    exit 1
+fi
+log "all GPUs are in P8"
+sleep 3
+
+if all_at_gen2; then
+    log "all links already at Gen2"
+    verify_gen2
+    exit $?
+fi
+
+for attempt in 1 2; do
+    log "Gen2 training attempt $attempt"
+    if train_gen2 && verify_gen2; then
+        log "PASS_GEN2_TRAINED: all ${#BDFS[@]} CMP 50HX cards at Gen2"
+        exit 0
+    fi
+    sleep 2
+done
+
+log "ERROR: Gen2 training failed"
+exit 1
